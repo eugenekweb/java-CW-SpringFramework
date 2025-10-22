@@ -1,0 +1,1012 @@
+{
+	"info": {
+		"_postman_id": "hotel-booking-system",
+		"name": "Hotel Booking System",
+		"description": "Коллекция для тестирования микросервисного приложения Hotel Booking System",
+		"schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+	},
+	"variable": [
+		{
+			"key": "gateway_url",
+			"value": "http://localhost:8080",
+			"type": "string"
+		},
+		{
+			"key": "hotel_service_url",
+			"value": "http://localhost:8082",
+			"type": "string"
+		},
+		{
+			"key": "booking_service_url",
+			"value": "http://localhost:8083",
+			"type": "string"
+		},
+		{
+			"key": "admin_token",
+			"value": "",
+			"type": "string"
+		},
+		{
+			"key": "user_token",
+			"value": "",
+			"type": "string"
+		},
+		{
+			"key": "internal_token",
+			"value": "dev-internal-secret-token-12345",
+			"type": "string"
+		}
+	],
+	"item": [
+		{
+			"name": "1. Authentication",
+			"item": [
+				{
+					"name": "Register User (PUBLIC)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"if (pm.response.code === 200) {",
+									"    var jsonData = pm.response.json();",
+									"    pm.collectionVariables.set(\"user_token\", jsonData.token);",
+									"    pm.collectionVariables.set(\"user_token\", jsonData.token);",
+									"}"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"auth": {
+							"type": "noauth"
+						},
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"username\": \"testuser\",\n    \"password\": \"password123\"\n}"
+						},
+						"url": {
+							"raw": "{{gateway_url}}/v1/api/user/register",
+							"host": [
+								"{{gateway_url}}"
+							],
+							"path": [
+								"v1",
+								"api",
+								"user",
+								"register"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Login as Admin (PUBLIC)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"if (pm.response.code === 200) {",
+									"    var jsonData = pm.response.json();",
+									"    pm.collectionVariables.set(\"admin_token\", jsonData.token);",
+									"}"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"auth": {
+							"type": "noauth"
+						},
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"username\": \"admin\",\n    \"password\": \"admin123\"\n}"
+						},
+						"url": {
+							"raw": "{{gateway_url}}/v1/api/user/auth",
+							"host": [
+								"{{gateway_url}}"
+							],
+							"path": [
+								"v1",
+								"api",
+								"user",
+								"auth"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Login as User (PUBLIC)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"if (pm.response.code === 200) {",
+									"    var jsonData = pm.response.json();",
+									"    pm.collectionVariables.set(\"user_token\", jsonData.token);",
+									"    pm.collectionVariables.set(\"user_token\", jsonData.token);",
+									"}"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"auth": {
+							"type": "noauth"
+						},
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"username\": \"user1\",\n    \"password\": \"user123\"\n}"
+						},
+						"url": {
+							"raw": "{{gateway_url}}/v1/api/user/auth",
+							"host": [
+								"{{gateway_url}}"
+							],
+							"path": [
+								"v1",
+								"api",
+								"user",
+								"auth"
+							]
+						}
+					},
+					"response": []
+				}
+			]
+		},
+		{
+			"name": "2. User Management (ADMIN)",
+			"item": [
+				{
+					"name": "Create User (ADMIN)",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{admin_token}}",
+								"type": "text"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"username\": \"newuser\",\n    \"password\": \"newpass123\",\n    \"role\": \"USER\"\n}"
+						},
+						"url": {
+							"raw": "{{gateway_url}}/v1/api/user",
+							"host": [
+								"{{gateway_url}}"
+							],
+							"path": [
+								"v1",
+								"api",
+								"user"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Get User by ID (ADMIN)",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{admin_token}}",
+								"type": "text"
+							}
+						],
+						"url": {
+							"raw": "{{gateway_url}}/v1/api/user/1",
+							"host": [
+								"{{gateway_url}}"
+							],
+							"path": [
+								"v1",
+								"api",
+								"user",
+								"1"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Update User (ADMIN)",
+					"request": {
+						"method": "PATCH",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{admin_token}}",
+								"type": "text"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"username\": \"updateduser\",\n    \"role\": \"ADMIN\"\n}"
+						},
+						"url": {
+							"raw": "{{gateway_url}}/v1/api/user/2",
+							"host": [
+								"{{gateway_url}}"
+							],
+							"path": [
+								"v1",
+								"api",
+								"user",
+								"2"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Delete User (ADMIN)",
+					"request": {
+						"method": "DELETE",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{admin_token}}",
+								"type": "text"
+							}
+						],
+						"url": {
+							"raw": "{{gateway_url}}/v1/api/user/3",
+							"host": [
+								"{{gateway_url}}"
+							],
+							"path": [
+								"v1",
+								"api",
+								"user",
+								"3"
+							]
+						}
+					},
+					"response": []
+				}
+			]
+		},
+		{
+			"name": "3. Hotels (via Gateway)",
+			"item": [
+				{
+					"name": "Get All Hotels (USER)",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{user_token}}",
+								"type": "text"
+							}
+						],
+						"url": {
+							"raw": "{{gateway_url}}/v1/api/hotels",
+							"host": [
+								"{{gateway_url}}"
+							],
+							"path": [
+								"v1",
+								"api",
+								"hotels"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Get All Hotels with Pagination",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{user_token}}",
+								"type": "text"
+							}
+						],
+						"url": {
+							"raw": "{{gateway_url}}/v1/api/hotels?page=0&size=10",
+							"host": [
+								"{{gateway_url}}"
+							],
+							"path": [
+								"v1",
+								"api",
+								"hotels"
+							],
+							"query": [
+								{
+									"key": "page",
+									"value": "0"
+								},
+								{
+									"key": "size",
+									"value": "10"
+								}
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Create Hotel (ADMIN)",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{admin_token}}",
+								"type": "text"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"name\": \"New Luxury Hotel\",\n    \"address\": \"999 Premium St, Dubai\"\n}"
+						},
+						"url": {
+							"raw": "{{gateway_url}}/v1/api/hotels",
+							"host": [
+								"{{gateway_url}}"
+							],
+							"path": [
+								"v1",
+								"api",
+								"hotels"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Update Hotel (ADMIN)",
+					"request": {
+						"method": "PUT",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{admin_token}}",
+								"type": "text"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"name\": \"Updated Hotel Name\",\n    \"address\": \"Updated Address\"\n}"
+						},
+						"url": {
+							"raw": "{{gateway_url}}/v1/api/hotels/1",
+							"host": [
+								"{{gateway_url}}"
+							],
+							"path": [
+								"v1",
+								"api",
+								"hotels",
+								"1"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Delete Hotel (ADMIN)",
+					"request": {
+						"method": "DELETE",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{admin_token}}",
+								"type": "text"
+							}
+						],
+						"url": {
+							"raw": "{{gateway_url}}/v1/api/hotels/4",
+							"host": [
+								"{{gateway_url}}"
+							],
+							"path": [
+								"v1",
+								"api",
+								"hotels",
+								"4"
+							]
+						}
+					},
+					"response": []
+				}
+			]
+		},
+		{
+			"name": "4. Rooms (via Gateway)",
+			"item": [
+				{
+					"name": "Get Available Rooms (USER)",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{user_token}}",
+								"type": "text"
+							}
+						],
+						"url": {
+							"raw": "{{gateway_url}}/v1/api/rooms?startDate=2025-11-01&endDate=2025-11-05&page=0&size=10",
+							"host": [
+								"{{gateway_url}}"
+							],
+							"path": [
+								"v1",
+								"api",
+								"rooms"
+							],
+							"query": [
+								{
+									"key": "startDate",
+									"value": "2025-11-01"
+								},
+								{
+									"key": "endDate",
+									"value": "2025-11-05"
+								},
+								{
+									"key": "page",
+									"value": "0"
+								},
+								{
+									"key": "size",
+									"value": "10"
+								}
+							]
+						}
+				},
+				"response": []
+			},
+			{
+				"name": "Create Room (ADMIN)",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{admin_token}}",
+								"type": "text"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"hotelId\": 1,\n    \"number\": \"999\",\n    \"available\": true\n}"
+						},
+						"url": {
+							"raw": "{{gateway_url}}/v1/api/rooms",
+							"host": [
+								"{{gateway_url}}"
+							],
+							"path": [
+								"v1",
+								"api",
+								"rooms"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Update Room (ADMIN)",
+					"request": {
+						"method": "PUT",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{admin_token}}",
+								"type": "text"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"hotelId\": 1,\n    \"number\": \"101-Updated\",\n    \"available\": false\n}"
+						},
+						"url": {
+							"raw": "{{gateway_url}}/v1/api/rooms/1",
+							"host": [
+								"{{gateway_url}}"
+							],
+							"path": [
+								"v1",
+								"api",
+								"rooms",
+								"1"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Delete Room (ADMIN)",
+					"request": {
+						"method": "DELETE",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{admin_token}}",
+								"type": "text"
+							}
+						],
+						"url": {
+							"raw": "{{gateway_url}}/v1/api/rooms/9",
+							"host": [
+								"{{gateway_url}}"
+							],
+							"path": [
+								"v1",
+								"api",
+								"rooms",
+								"9"
+							]
+						}
+					},
+					"response": []
+				}
+			]
+		},
+		{
+			"name": "5. Bookings (via Gateway)",
+			"item": [
+				{
+					"name": "Create Booking with Room Selection (USER)",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{user_token}}",
+								"type": "text"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"roomId\": 1,\n    \"startDate\": \"2025-11-10\",\n    \"endDate\": \"2025-11-15\",\n    \"autoSelect\": false\n}"
+						},
+						"url": {
+							"raw": "{{gateway_url}}/v1/api/booking",
+							"host": [
+								"{{gateway_url}}"
+							],
+							"path": [
+								"v1",
+								"api",
+								"booking"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Create Booking with Auto-Select (USER)",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{user_token}}",
+								"type": "text"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"startDate\": \"2025-12-01\",\n    \"endDate\": \"2025-12-05\",\n    \"autoSelect\": true\n}"
+						},
+						"url": {
+							"raw": "{{gateway_url}}/v1/api/booking",
+							"host": [
+								"{{gateway_url}}"
+							],
+							"path": [
+								"v1",
+								"api",
+								"booking"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Get User Bookings with Pagination (USER)",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{user_token}}",
+								"type": "text"
+							}
+						],
+						"url": {
+							"raw": "{{gateway_url}}/v1/api/bookings?page=0&size=10",
+							"host": [
+								"{{gateway_url}}"
+							],
+							"path": [
+								"v1",
+								"api",
+								"bookings"
+							],
+							"query": [
+								{
+									"key": "page",
+									"value": "0"
+								},
+								{
+									"key": "size",
+									"value": "10"
+								}
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Get Booking by ID (USER)",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{user_token}}",
+								"type": "text"
+							}
+						],
+						"url": {
+							"raw": "{{gateway_url}}/v1/api/booking/1",
+							"host": [
+								"{{gateway_url}}"
+							],
+							"path": [
+								"v1",
+								"api",
+								"booking",
+								"1"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Cancel Booking (USER)",
+					"request": {
+						"method": "DELETE",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{user_token}}",
+								"type": "text"
+							}
+						],
+						"url": {
+							"raw": "{{gateway_url}}/v1/api/booking/1",
+							"host": [
+								"{{gateway_url}}"
+							],
+							"path": [
+								"v1",
+								"api",
+								"booking",
+								"1"
+							]
+						}
+					},
+					"response": []
+				}
+			]
+		},
+		{
+			"name": "6. Internal Saga Endpoints (INTERNAL)",
+			"item": [
+				{
+					"name": "1. Get Recommended Rooms (INTERNAL)",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "X-Internal-Token",
+								"value": "{{internal_token}}",
+								"type": "text"
+							}
+						],
+						"url": {
+							"raw": "{{hotel_service_url}}/v1/api/rooms/recommend?startDate=2025-11-01&endDate=2025-11-05&page=0&size=10",
+							"host": [
+								"{{hotel_service_url}}"
+							],
+							"path": [
+								"v1",
+								"api",
+								"rooms",
+								"recommend"
+							],
+							"query": [
+								{
+									"key": "startDate",
+									"value": "2025-11-01"
+								},
+								{
+									"key": "endDate",
+									"value": "2025-11-05"
+								},
+								{
+									"key": "page",
+									"value": "0"
+								},
+								{
+									"key": "size",
+									"value": "10"
+								}
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "2. Confirm Room Availability (INTERNAL)",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "X-Internal-Token",
+								"value": "{{internal_token}}",
+								"type": "text"
+							}
+						],
+						"url": {
+							"raw": "{{hotel_service_url}}/v1/api/rooms/1/confirm-availability?startDate=2025-11-01&endDate=2025-11-05&requestId=test-request-123",
+							"host": [
+								"{{hotel_service_url}}"
+							],
+							"path": [
+								"v1",
+								"api",
+								"rooms",
+								"1",
+								"confirm-availability"
+							],
+							"query": [
+								{
+									"key": "startDate",
+									"value": "2025-11-01"
+								},
+								{
+									"key": "endDate",
+									"value": "2025-11-05"
+								},
+								{
+									"key": "requestId",
+									"value": "test-request-123"
+								}
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "3. Confirm Booking (INTERNAL)",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "X-Internal-Token",
+								"value": "{{internal_token}}",
+								"type": "text"
+							}
+						],
+						"url": {
+							"raw": "{{hotel_service_url}}/v1/api/rooms/confirm-booking?requestId=test-request-123",
+							"host": [
+								"{{hotel_service_url}}"
+							],
+							"path": [
+								"v1",
+								"api",
+								"rooms",
+								"confirm-booking"
+							],
+							"query": [
+								{
+									"key": "requestId",
+									"value": "test-request-123"
+								}
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "4. Release Slot (INTERNAL)",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "X-Internal-Token",
+								"value": "{{internal_token}}",
+								"type": "text"
+							}
+						],
+						"url": {
+							"raw": "{{hotel_service_url}}/v1/api/rooms/release?requestId=test-request-123",
+							"host": [
+								"{{hotel_service_url}}"
+							],
+							"path": [
+								"v1",
+								"api",
+								"rooms",
+								"release"
+							],
+							"query": [
+								{
+									"key": "requestId",
+									"value": "test-request-123"
+								}
+							]
+						}
+					},
+					"response": []
+				}
+			]
+		},
+		{
+			"name": "7. Direct Service Access (for testing)",
+			"item": [
+				{
+					"name": "Hotel Service - Swagger UI",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{hotel_service_url}}/swagger-ui.html",
+							"host": [
+								"{{hotel_service_url}}"
+							],
+							"path": [
+								"swagger-ui.html"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Booking Service - Swagger UI",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{booking_service_url}}/swagger-ui.html",
+							"host": [
+								"{{booking_service_url}}"
+							],
+							"path": [
+								"swagger-ui.html"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Hotel Service - H2 Console",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{hotel_service_url}}/h2-console",
+							"host": [
+								"{{hotel_service_url}}"
+							],
+							"path": [
+								"h2-console"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Booking Service - H2 Console",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{booking_service_url}}/h2-console",
+							"host": [
+								"{{booking_service_url}}"
+							],
+							"path": [
+								"h2-console"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Eureka Dashboard",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "http://localhost:8761",
+							"protocol": "http",
+							"host": [
+								"localhost"
+							],
+							"port": "8761"
+						}
+					},
+					"response": []
+				}
+			]
+		}
+	]
+}
+

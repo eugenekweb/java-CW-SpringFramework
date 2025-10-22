@@ -1,6 +1,16 @@
-# Hotel Booking Microservices System
+#### Ковалёв Евгений.
 
-Распределенная система бронирования отелей на базе Spring Boot 3.5.6 с микросервисной архитектурой.
+#### Учебный проект по курсу "Фреймворк Spring и работа с REST API".
+
+#### МИФИ, магистратура ИИКС, 2 курс
+
+---
+
+# Hotel Booking System
+
+> Проект представляет собой разработку REST API для системы бронирования отелей на базе Spring Boot с использованием микросервисной архитектуры.
+
+Цель — создать распределённое приложение с несколькими сервисами, реализующими основные функции бронирования, управления гостиницами и маршрутизации запросов через API Gateway.
 
 ## Архитектура
 
@@ -16,62 +26,84 @@
 
 ```mermaid
 graph TB
-    Client[Клиент/Postman]
+    %% External Layer
+    Client["`**Клиент**<br/> / Web Browser`"]
 
-    subgraph Gateway Layer
-        GW[API Gateway :8080]
-        CF1[CorrelationIdFilter]
-        CF2[JwtAuthenticationFilter]
-        CF3[InternalTokenFilter]
+    %% Gateway Layer
+    subgraph Gateway["`**API Gateway Layer**<br/>:8080`"]
+        GW["`**API Gateway**<br/>Spring Cloud Gateway`"]
+        CF1["`**CorrelationIdFilter**<br/>X-Correlation-Id`"]
+        CF2["`**JwtAuthenticationFilter**<br/>JWT Validation`"]
+        CF3["`**InternalTokenFilter**<br/>X-Internal-Token`"]
     end
 
-    subgraph Service Discovery
-        Eureka[Eureka Server :8761]
+    %% Service Discovery
+    subgraph Discovery["`**Service Discovery**<br/>:8761`"]
+        Eureka["`**Eureka Server**<br/>Service Registry`"]
     end
 
-    subgraph Booking Service :8083
-        BS[BookingController]
-        UC[UserController]
-        BSS[BookingSagaService]
-        HSC[HotelServiceClient]
-        SCS[SagaCompensationService]
-        BDB[(H2 Database<br/>bookings<br/>users<br/>idempotency_records)]
+    %% Booking Service
+    subgraph Booking["`**Booking Service**<br/>:8083`"]
+        BS["`**BookingController**<br/>REST API`"]
+        UC["`**UserController**<br/>User Management`"]
+        BSS["`**BookingSagaService**<br/>Saga Orchestrator`"]
+        HSC["`**HotelServiceClient**<br/>WebClient + Resilience4j`"]
+        SCS["`**SagaCompensationService**<br/>Error Recovery`"]
+        BDB[("`**Booking Database**<br/>H2 In-Memory<br/>• bookings<br/>• users<br/>• idempotency_records`")]
     end
 
-    subgraph Hotel Service :8082
-        HC[HotelController]
-        RC[RoomController]
-        RS[RoomService]
-        HDB[(H2 Database<br/>hotels<br/>rooms<br/>room_slots<br/>idempotency_records)]
+    %% Hotel Service
+    subgraph Hotel["`**Hotel Service**<br/>:8082`"]
+        HC["`**HotelController**<br/>Hotel Management`"]
+        RC["`**RoomController**<br/>Room Operations`"]
+        RS["`**RoomService**<br/>Business Logic`"]
+        HDB[("`**Hotel Database**<br/>H2 In-Memory<br/>• hotels<br/>• rooms<br/>• room_slots<br/>• idempotency_records`")]
     end
 
-    Client -->|HTTP Requests| GW
-    GW --> CF1 --> CF2 --> CF3
+    %% Client to Gateway
+    Client -->|"`**HTTP Requests**<br/>REST API`"| GW
 
-    CF3 -->|/v1/api/booking/**<br/>/v1/api/user/**| BS
-    CF3 -->|/v1/api/hotels/**<br/>/v1/api/rooms/**| HC
+    %% Gateway Filters Chain
+    GW --> CF1
+    CF1 --> CF2
+    CF2 --> CF3
 
-    GW -.->|Service Discovery| Eureka
-    BS -.->|Register| Eureka
-    HC -.->|Register| Eureka
+    %% Gateway to Services
+    CF3 -->|"`**Booking Operations**<br/>/v1/api/booking/**<br/>/v1/api/user/**`"| BS
+    CF3 -->|"`**Hotel Operations**<br/>/v1/api/hotels/**<br/>/v1/api/rooms/**`"| HC
 
+    %% Service Discovery
+    GW -.->|"`**Service Discovery**<br/>Load Balancing`"| Eureka
+    BS -.->|"`**Register**<br/>Health Checks`"| Eureka
+    HC -.->|"`**Register**<br/>Health Checks`"| Eureka
+
+    %% Booking Service Internal Flow
     BS --> BSS
     BSS --> HSC
     BSS --> SCS
-    HSC -->|Internal API<br/>X-Internal-Token| RC
-    SCS -->|Compensation| RC
+    HSC -->|"`**Internal API**<br/>X-Internal-Token<br/>confirmAvailability<br/>confirmBooking<br/>releaseSlot`"| RC
+    SCS -->|"`**Compensation**<br/>Error Recovery`"| RC
 
+    %% Database Connections
     BSS --> BDB
     UC --> BDB
     RS --> HDB
     RC --> RS
 
-    style GW fill:#e1f5ff
-    style Eureka fill:#fff4e1
-    style BS fill:#e8f5e9
-    style HC fill:#e8f5e9
-    style BDB fill:#f3e5f5
-    style HDB fill:#f3e5f5
+    %% Styling
+    classDef clientStyle fill:#e3f2fd,stroke:#1976d2,stroke-width:2px,color:#000
+    classDef gatewayStyle fill:#f3e5f5,stroke:#7b1fa2,stroke-width:2px,color:#000
+    classDef discoveryStyle fill:#fff3e0,stroke:#f57c00,stroke-width:2px,color:#000
+    classDef bookingStyle fill:#e8f5e9,stroke:#388e3c,stroke-width:2px,color:#000
+    classDef hotelStyle fill:#e1f5fe,stroke:#0288d1,stroke-width:2px,color:#000
+    classDef dbStyle fill:#fce4ec,stroke:#c2185b,stroke-width:2px,color:#000
+
+    class Client clientStyle
+    class GW,CF1,CF2,CF3 gatewayStyle
+    class Eureka discoveryStyle
+    class BS,UC,BSS,HSC,SCS bookingStyle
+    class HC,RC,RS hotelStyle
+    class BDB,HDB dbStyle
 ```
 
 ## Технологический стек
@@ -147,34 +179,26 @@ graph TB
 
 ### 1. Saga Pattern вместо 2PC
 
+**Проблема 2PC:** Требует блокировки ресурсов на всех сервисах, снижает доступность, плохо масштабируется
+
 **Решение:** Использовать оркестрацию Saga с компенсацией вместо двухфазного коммита (2PC).
 
-**Обоснование:**
-
-- **Проблема 2PC:** Требует блокировки ресурсов на всех сервисах, снижает доступность, плохо масштабируется
 - **Преимущества Saga:**
   - Асинхронность - сервисы не блокируются
   - Высокая доступность - сбой одного сервиса не блокирует остальные
   - Простота масштабирования
-- **Компромисс:** Eventual consistency вместо ACID гарантий
 - **Реализация:**
   - PENDING → confirm availability → confirm booking → CONFIRMED
   - При сбое: компенсация через `releaseSlot()` → CANCELLED
-
-**Альтернативы:**
-
-- 2PC с XA транзакциями - отклонено из-за сложности и блокировок
-- Choreography Saga - отклонено, т.к. оркестрация проще отслеживать
 
 ---
 
 ### 2. X-Internal-Token для межсервисного взаимодействия
 
+**Проблема:** Internal endpoints (`/rooms/recommend`, `/rooms/*/confirm-availability`, `/rooms/confirm-booking`, `/rooms/release`) не должны быть доступны извне
+
 **Решение:** Использовать простой токен в заголовке `X-Internal-Token` для защиты internal endpoints.
 
-**Обоснование:**
-
-- **Проблема:** Internal endpoints (`/rooms/recommend`, `/rooms/*/confirm-availability`, `/rooms/confirm-booking`, `/rooms/release`) не должны быть доступны извне
 - **Преимущества:**
   - Простота реализации для учебного проекта
   - Не требует дополнительной инфраструктуры
@@ -182,26 +206,20 @@ graph TB
   - Токен может быть скомпрометирован
   - Нет автоматической ротации
 
-**Production рекомендации:**
+**Для Production можно выбрать другие варианты, например:**
 
 - **Service Mesh с mTLS** (Istio, Linkerd) - автоматическая взаимная аутентификация
 - **Сетевая изоляция** (Kubernetes NetworkPolicy) - доступ только внутри кластера
 - **Ротация токенов** через Kubernetes Secrets или AWS Secrets Manager
 
-**Альтернативы:**
-
-- OAuth2 Client Credentials - избыточно для internal API
-- mTLS - требует PKI инфраструктуры
-
 ---
 
 ### 3. Pessimistic Locking + SERIALIZABLE Isolation
 
+**Проблема:** Race conditions при параллельном бронировании одного номера на одни даты
+
 **Решение:** Использовать пессимистические блокировки (`PESSIMISTIC_WRITE`) и уровень изоляции `SERIALIZABLE` для критичных операций.
 
-**Обоснование:**
-
-- **Проблема:** Race conditions при параллельном бронировании одного номера на одни даты
 - **Преимущества:**
   - Гарантия отсутствия phantom reads
   - Защита от lost updates
@@ -210,31 +228,14 @@ graph TB
   - Снижение производительности при высоком contention
   - Возможны deadlocks (минимизированы через порядок блокировок)
 
-**Реализация:**
-
-```java
-@Lock(LockModeType.PESSIMISTIC_WRITE)
-@Query("SELECT r FROM Room r WHERE r.id = :id")
-Optional<Room> findByIdForUpdate(@Param("id") Long id);
-
-@Transactional(isolation = Isolation.SERIALIZABLE)
-public void confirmAvailability(Long roomId, ...) { ... }
-```
-
-**Альтернативы:**
-
-- Optimistic locking с версионированием - отклонено, т.к. не предотвращает конфликты
-- Distributed locks (Redis, Zookeeper) - избыточно для учебного проекта
-
 ---
 
 ### 4. Идемпотентность через requestId
 
+**Проблема:** Retry механизмы могут привести к дублированию операций
+
 **Решение:** Каждый запрос маркируется уникальным `requestId` (используется `correlationId`), повторные запросы отклоняются.
 
-**Обоснование:**
-
-- **Проблема:** Retry механизмы могут привести к дублированию операций
 - **Преимущества:**
   - Безопасные повторы запросов
   - Защита от дубликатов при сетевых сбоях
@@ -243,12 +244,9 @@ public void confirmAvailability(Long roomId, ...) { ... }
   - Проверка перед выполнением операции
   - Сохранение результата (SUCCESS/FAILED)
 
-**Альтернативы:**
+---
 
-- Генерация UUID на клиенте - требует изменений клиента
-- Дедупликация по бизнес-полям - не работает для всех сценариев
-
-## Установка и запуск
+# Установка и запуск
 
 ### Предварительные требования
 
@@ -310,17 +308,19 @@ mvn spring-boot:run
 
 Проверка: http://localhost:8080
 
+---
+
 ## Тестирование API
 
 ### Postman коллекция
 
-Для удобства тестирования всех эндпойнтов подготовлена Postman коллекция **`Hotel_Booking_System.postman_collection.json`**.
+Для удобства тестирования всех эндпойнтов подготовлена Postman коллекция **`Booking_System.pc.json`**.
 
 **Импорт коллекции:**
 
 1. Откройте Postman
-2. Нажмите **Import** в верхнем левом углу
-3. Выберите файл `Hotel_Booking_System.postman_collection.json`
+2. Нажмите **Import** в верхнем левом углу (или Ctrl + O)
+3. Выберите файл `Booking_System.pc.json`
 4. Коллекция появится в списке с готовыми запросами
 
 **Структура коллекции:**
@@ -330,7 +330,8 @@ mvn spring-boot:run
 3. **Hotels (via Gateway)** - управление отелями
 4. **Rooms (via Gateway)** - управление номерами
 5. **Bookings (via Gateway)** - создание и управление бронированиями
-6. **Direct Service Access** - прямой доступ к Swagger, H2 Console, Eureka
+6. **Internal Saga Endpoints (INTERNAL)** - внутренние API для Saga
+7. **Direct Service Access** - прямой доступ к Swagger, H2 Console, Eureka
 
 **Автоматизация:**
 
@@ -338,198 +339,16 @@ mvn spring-boot:run
 - Переменные `admin_token` и `user_token` используются для авторизации запросов
 - Настроены три базовых URL: `gateway_url`, `hotel_service_url`, `booking_service_url`
 
+---
+
 **Порядок использования:**
 
 1. Запустите все сервисы (Eureka, Hotel, Booking, Gateway)
 2. Выполните запрос **"Login as Admin"** или **"Login as User"** из раздела **Authentication**
 3. Используйте остальные запросы с автоматически подставленным токеном
 
-## Использование API
+---
 
-### 1. Регистрация пользователя
-
-```bash
-POST http://localhost:8080/v1/api/user/register
-Content-Type: application/json
-
-{
-  "username": "newuser",
-  "password": "password123"
-}
-```
-
-Ответ:
-
-```json
-{
-  "token": "eyJhbGciOiJIUzI1NiJ9...",
-  "role": "USER"
-}
-```
-
-### 2. Аутентификация (тестовые пользователи)
-
-Предзаполненные пользователи:
-
-- **admin** / **admin123** (роль ADMIN)
-- **user1** / **user123** (роль USER)
-
-```bash
-POST http://localhost:8080/v1/api/user/auth
-Content-Type: application/json
-
-{
-  "username": "user1",
-  "password": "user123"
-}
-```
-
-### 3. Получение списка отелей
-
-```bash
-GET http://localhost:8080/v1/api/hotels?page=0&size=20
-Authorization: Bearer <token>
-```
-
-### 4. Получение доступных номеров
-
-```bash
-GET http://localhost:8080/v1/api/rooms?startDate=2025-10-25&endDate=2025-10-27&page=0&size=20
-Authorization: Bearer <token>
-```
-
-### 5. Получение рекомендованных номеров (с сортировкой по загрузке)
-
-```bash
-GET http://localhost:8080/v1/api/rooms/recommend?startDate=2025-10-25&endDate=2025-10-27
-Authorization: Bearer <token>
-```
-
-### 6. Создание бронирования (с указанием номера)
-
-```bash
-POST http://localhost:8080/v1/api/booking
-Authorization: Bearer <token>
-Content-Type: application/json
-
-{
-  "roomId": 1,
-  "startDate": "2025-10-25",
-  "endDate": "2025-10-27",
-  "autoSelect": false
-}
-```
-
-### 7. Создание бронирования (с автоподбором номера)
-
-```bash
-POST http://localhost:8080/v1/api/booking
-Authorization: Bearer <token>
-Content-Type: application/json
-
-{
-  "startDate": "2025-10-28",
-  "endDate": "2025-10-30",
-  "autoSelect": true
-}
-```
-
-### 8. Просмотр истории бронирований
-
-```bash
-GET http://localhost:8080/v1/api/bookings?page=0&size=20
-Authorization: Bearer <token>
-```
-
-### 9. Получение бронирования по ID
-
-```bash
-GET http://localhost:8080/v1/api/booking/1
-Authorization: Bearer <token>
-```
-
-### 10. Отмена бронирования
-
-```bash
-DELETE http://localhost:8080/v1/api/booking/1
-Authorization: Bearer <token>
-```
-
-## Административные операции (только ADMIN)
-
-### Управление пользователями
-
-#### Создание пользователя
-
-```bash
-POST http://localhost:8080/v1/api/user
-Authorization: Bearer <admin-token>
-Content-Type: application/json
-
-{
-  "username": "newuser",
-  "password": "password123",
-  "role": "USER"
-}
-```
-
-#### Обновление пользователя
-
-```bash
-PATCH http://localhost:8080/v1/api/user/2
-Authorization: Bearer <admin-token>
-Content-Type: application/json
-
-{
-  "username": "updateduser",
-  "password": "newpassword",
-  "role": "ADMIN"
-}
-```
-
-#### Получение пользователя по ID
-
-```bash
-GET http://localhost:8080/v1/api/user/1
-Authorization: Bearer <admin-token>
-```
-
-#### Удаление пользователя
-
-```bash
-DELETE http://localhost:8080/v1/api/user/2
-Authorization: Bearer <admin-token>
-```
-
-### Управление отелями
-
-#### Создание отеля
-
-```bash
-POST http://localhost:8080/v1/api/hotels
-Authorization: Bearer <admin-token>
-Content-Type: application/json
-
-{
-  "name": "New Hotel",
-  "address": "123 Street, City"
-}
-```
-
-### Создание номера
-
-```bash
-POST http://localhost:8080/v1/api/rooms
-Authorization: Bearer <admin-token>
-Content-Type: application/json
-
-{
-  "hotelId": 1,
-  "number": "104",
-  "available": true,
-  "timesBooked": 0
-}
-```
 
 ## Тестирование
 
@@ -768,11 +587,3 @@ http://localhost:8761
 1. Создание нескольких бронирований с autoSelect
 2. Проверка, что номера выбираются с наименьшим timesBooked
 3. Проверка, что timesBooked инкрементируется после каждого бронирования
-
-## Лицензия
-
-Проект разработан в учебных целях.
-
-## Автор
-
-Система бронирования отелей - курсовой проект по микросервисной архитектуре на Spring Boot.
